@@ -1,0 +1,17 @@
+/* Temel arayüz ve kaydırma çubuğu stilleri */
+        body {
+            background-color: #070b14;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0a101d; }
+        ::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 9999px; }
+        .pulse-dot { animation: pulseDot 1.8s infinite; }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+        canvas { display: block; touch-action: none; }
+        input[type="range"] { accent-color: #06b6d4; }

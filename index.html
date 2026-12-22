@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXORA SÜRÜ İHA | Yer Kontrol İstasyonu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="assets/js/theme.js"></script>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col bg-gcs-bg text-slate-200 selection:bg-cyan-500/30">
+
+    <!-- Üst Bilgi ve Sistem Durum Çubuğu -->
+    <header class="bg-gcs-panel border-b border-gcs-border px-4 py-2 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-sm sm:text-base font-bold tracking-wider text-white">NEXORA SÜRÜ İHA <span class="text-cyan-400 font-mono text-xs font-normal">YKİ v2.6</span></h1>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span> ROS 2 HUMBLE / 802.11s MESH
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400">TEKNOFEST 2026 | 4x F450 Quadcopter Otonom Sürü ve Telemetri İstasyonu</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <div class="bg-gcs-card border border-gcs-border px-2.5 py-1 rounded-md">
+                <span class="text-slate-400">FORMASYON:</span>
+                <span id="hdr-formation" class="text-cyan-400 font-semibold ml-1">V-FORM</span>
+            </div>
+            <div class="bg-gcs-card border border-gcs-border px-2.5 py-1 rounded-md">
+                <span class="text-slate-400">RÜZGAR:</span>
+                <span id="hdr-wind" class="text-sky-300 font-semibold ml-1">3.5 m/s KD</span>
+            </div>
+            <div class="bg-gcs-card border border-gcs-border px-2.5 py-1 rounded-md">
+                <span class="text-slate-400">PAKET KAYBI:</span>
+                <span id="hdr-packet-loss" class="text-emerald-400 font-semibold ml-1">0.2%</span>
+            </div>
+            <div class="bg-gcs-card border border-gcs-border px-2.5 py-1 rounded-md">
+                <span class="text-slate-400">DURUM:</span>
+                <span id="hdr-status" class="text-amber-400 font-semibold ml-1">DISARM</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana 3 Sütunlu Yer Kontrol İstasyonu Yerleşimi -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
+
+        <!-- Sol Panel: Uçuş Kontrolü, Rüzgar Ayarı ve Sürü Listesi -->
+        <section class="lg:col-span-3 flex flex-col gap-3">
+            <!-- Görev ve Simülasyon Hız Kontrolü -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Görev Kontrolü</h2>
+                    <div class="flex items-center gap-1 bg-gcs-card p-0.5 rounded-lg border border-gcs-border text-[10px] font-mono">
+                        <button data-speed="0.5" class="speed-btn px-1.5 py-0.5 rounded text-slate-400 hover:text-white">0.5x</button>
+                        <button data-speed="1" class="speed-btn px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-semibold">1.0x</button>
+                        <button data-speed="2" class="speed-btn px-1.5 py-0.5 rounded text-slate-400 hover:text-white">2.0x</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <button id="btn-start" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 rounded-lg transition">▶ Başlat</button>
+                    <button id="btn-pause" class="bg-amber-600/80 hover:bg-amber-500 text-white text-xs font-semibold py-2 rounded-lg transition">⏸ Duraklat</button>
+                    <button id="btn-reset" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold py-2 rounded-lg transition">↺ Sıfırla</button>
+                </div>
+
+                <label class="block text-[10px] text-slate-400 mb-1.5 font-mono">MANUEL FORMASYON</label>
+                <div class="grid grid-cols-4 gap-1.5 text-[10px] font-mono mb-3">
+                    <button data-form="V-FORM" class="form-btn py-1.5 rounded-md border border-cyan-500/50 bg-cyan-500/20 text-cyan-300 font-semibold">V-FORM</button>
+                    <button data-form="CIZGI" class="form-btn py-1.5 rounded-md border border-gcs-border bg-gcs-card text-slate-300 hover:border-cyan-500/40">ÇİZGİ</button>
+                    <button data-form="ELMAS" class="form-btn py-1.5 rounded-md border border-gcs-border bg-gcs-card text-slate-300 hover:border-cyan-500/40">ELMAS</button>
+                    <button data-form="UCGEN" class="form-btn py-1.5 rounded-md border border-gcs-border bg-gcs-card text-slate-300 hover:border-cyan-500/40">ÜÇGEN</button>
+                </div>
+
+                <button id="btn-leader-fail" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/50 text-rose-300 text-xs font-semibold py-2 px-2 rounded-lg transition">
+                    Lider Arızası / Düşük Pil (&lt;3.5V) Simüle Et
+                </button>
+            </div>
+
+            <!-- Çevre ve Rüzgar Etkisi Kontrol Paneli -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Rüzgar Simülasyonu</h2>
+                    <span id="wind-label-detail" class="text-[11px] font-mono text-sky-400">3.5 m/s | 45° (KD)</span>
+                </div>
+                <div class="space-y-2 text-[11px] font-mono">
+                    <div>
+                        <div class="flex justify-between text-slate-400 mb-0.5">
+                            <span>Rüzgar Hızı</span>
+                            <span id="wind-speed-val" class="text-slate-200">3.5 m/s</span>
+                        </div>
+                        <input id="wind-speed-slider" type="range" min="0" max="12" step="0.5" value="3.5" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-slate-400 mb-0.5">
+                            <span>Rüzgar Yönü</span>
+                            <span id="wind-dir-val" class="text-slate-200">45° (KD)</span>
+                        </div>
+                        <input id="wind-dir-slider" type="range" min="0" max="355" step="5" value="45" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sürü İHA Seçim ve Özet Telemetri Listesi -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Sürü Birimleri (İncelemek İçin Seç)</h2>
+                    <span class="text-[10px] font-mono text-slate-400">4S LiPo</span>
+                </div>
+                <div id="drone-list-container" class="space-y-2 flex-1"></div>
+            </div>
+        </section>
+
+        <!-- Orta Panel: 2D Taktik Saha, Seçili İHA Donanım/RPM ve Log Terminali -->
+        <section class="lg:col-span-6 flex flex-col gap-3">
+            <!-- 2D Taktik Saha Canvas -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-200">2D Taktik Uçuş Sahası</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">QR Noktalarına Tıklayarak JSON Düzenle</span>
+                    </div>
+                    <span id="sim-coords" class="text-[10px] font-mono text-slate-400">Saha: 100m x 70m | Beklemede</span>
+                </div>
+                <div id="canvas-wrapper" class="relative w-full h-[350px] sm:h-[400px] rounded-lg overflow-hidden border border-gcs-border bg-[#060a12]">
+                    <canvas id="simCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Seçili İHA Donanım, Isı ve 4 Motor RPM İzleme Paneli -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                        <span>Donanım & Motor RPM Telemetrisi:</span>
+                        <span id="selected-uav-badge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono">UAV-1 (LİDER)</span>
+                    </h2>
+                    <span id="selected-uav-phase" class="text-[10px] font-mono text-cyan-400">FAZ: DISARM</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <!-- Batarya ve Sıcaklık Göstergeleri -->
+                    <div class="md:col-span-5 grid grid-cols-3 gap-2 font-mono">
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <span class="text-[10px] text-slate-400 block">BATARYA (4S)</span>
+                            <span id="hw-bat-pct" class="text-sm font-bold text-emerald-400">98%</span>
+                            <span id="hw-bat-volt" class="text-[10px] text-slate-300 block">16.68V (4.17V/h)</span>
+                        </div>
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <span class="text-[10px] text-slate-400 block">BATARYA ISI</span>
+                            <span id="hw-bat-temp" class="text-sm font-bold text-cyan-300">28.0°C</span>
+                            <span class="text-[10px] text-slate-400 block">LiPo Sensör</span>
+                        </div>
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <span class="text-[10px] text-slate-400 block">RPi 4 ISI</span>
+                            <span id="hw-rpi-temp" class="text-sm font-bold text-amber-300">48.5°C</span>
+                            <span id="hw-rpi-load" class="text-[10px] text-slate-400 block">CPU Normal</span>
+                        </div>
+                    </div>
+
+                    <!-- F450 X-Konfigürasyonu 4 Motor Canlı RPM Kartları -->
+                    <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <div class="flex justify-between text-[10px] text-slate-400"><span>M1 Ön-Sağ</span><span class="text-cyan-400">CW</span></div>
+                            <div id="rpm-m1" class="text-xs font-bold text-white my-0.5">0 RPM</div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-m1" class="h-full bg-cyan-400 transition-all duration-100" style="width:0%"></div></div>
+                        </div>
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <div class="flex justify-between text-[10px] text-slate-400"><span>M2 Ark-Sol</span><span class="text-cyan-400">CW</span></div>
+                            <div id="rpm-m2" class="text-xs font-bold text-white my-0.5">0 RPM</div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-m2" class="h-full bg-cyan-400 transition-all duration-100" style="width:0%"></div></div>
+                        </div>
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <div class="flex justify-between text-[10px] text-slate-400"><span>M3 Ön-Sol</span><span class="text-emerald-400">CCW</span></div>
+                            <div id="rpm-m3" class="text-xs font-bold text-white my-0.5">0 RPM</div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-m3" class="h-full bg-emerald-400 transition-all duration-100" style="width:0%"></div></div>
+                        </div>
+                        <div class="bg-gcs-card border border-gcs-border rounded-lg p-2">
+                            <div class="flex justify-between text-[10px] text-slate-400"><span>M4 Ark-Sağ</span><span class="text-emerald-400">CCW</span></div>
+                            <div id="rpm-m4" class="text-xs font-bold text-white my-0.5">0 RPM</div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-m4" class="h-full bg-emerald-400 transition-all duration-100" style="width:0%"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sistem Log Terminali -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3 flex flex-col h-[175px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Sistem Günlüğü</h2>
+                    <div class="flex items-center gap-1 text-[10px] font-mono">
+                        <button data-filter="ALL" class="log-filter px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">TÜMÜ</button>
+                        <button data-filter="ROS2" class="log-filter px-2 py-0.5 rounded bg-gcs-card text-slate-400 border border-gcs-border">ROS2</button>
+                        <button data-filter="OPENCV" class="log-filter px-2 py-0.5 rounded bg-gcs-card text-slate-400 border border-gcs-border">OPENCV</button>
+                        <button data-filter="MAVLINK" class="log-filter px-2 py-0.5 rounded bg-gcs-card text-slate-400 border border-gcs-border">MAVLINK</button>
+                        <button data-filter="BULLY" class="log-filter px-2 py-0.5 rounded bg-gcs-card text-slate-400 border border-gcs-border">BULLY</button>
+                    </div>
+                </div>
+                <div id="terminal-logs" class="flex-1 overflow-y-auto bg-[#05080f] border border-gcs-border rounded-lg p-2 font-mono text-[11px] space-y-1"></div>
+            </div>
+        </section>
+
+        <!-- Sağ Panel: OpenCV Alt Kamera, QR JSON Enjeksiyonu ve Görev Listesi -->
+        <section class="lg:col-span-3 flex flex-col gap-3">
+            <!-- OpenCV Alt Kamera ve Merkezleme Göstergesi -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">OpenCV Alt Kamera</h2>
+                    <span class="text-[10px] font-mono text-emerald-400">±15 px Hedef</span>
+                </div>
+                <div class="relative w-full h-[155px] rounded-lg overflow-hidden border border-gcs-border bg-black mb-2">
+                    <canvas id="camCanvas" class="w-full h-full"></canvas>
+                    <div id="cam-status-badge" class="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900/85 text-slate-300 border border-slate-700">TARANIYOR</div>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                    <div id="qr-lock-progress" class="h-full bg-emerald-400 transition-all duration-100" style="width: 0%"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono bg-gcs-card border border-gcs-border rounded-lg p-2">
+                    <div>
+                        <span class="text-slate-400 block">SAPMA (dx, dy)</span>
+                        <span id="cam-error-px" class="text-cyan-300 font-semibold">0.0, 0.0 px</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">OKUNAN QR</span>
+                        <span id="cam-qr-id" class="text-emerald-300 font-semibold">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aktif QR JSON Verisi ve Özel Enjeksiyon -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Aktif QR Görev JSON</h2>
+                <pre id="active-qr-json" class="bg-[#05080f] border border-gcs-border rounded-lg p-2 text-[11px] font-mono text-emerald-400 overflow-x-auto mb-2">{ "durum": "QR bekleniyor" }</pre>
+                <label class="block text-[10px] font-mono text-slate-400 mb-1">ÖZEL QR JSON ENJEKTE ET</label>
+                <div class="flex flex-col gap-1.5">
+                    <input id="custom-json-input" type="text" value='{"gorev": 99, "formasyon": "ELMAS", "hedef": "mavi", "irtifa": 14}' class="w-full bg-[#05080f] border border-gcs-border focus:border-cyan-500 rounded-lg px-2 py-1.5 text-[11px] font-mono text-cyan-200 outline-none">
+                    <button id="btn-inject-json" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold py-1.5 rounded-lg transition">Gönder ve Aktif Et</button>
+                </div>
+            </div>
+
+            <!-- Otonom Görev Akışı -->
+            <div class="bg-gcs-panel border border-gcs-border rounded-xl p-3 flex-1 flex flex-col min-h-[190px]">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Görev Akışı</h2>
+                    <span id="mission-progress-text" class="text-[10px] font-mono text-cyan-400">0 / 8</span>
+                </div>
+                <div id="mission-list" class="space-y-1.5 overflow-y-auto flex-1 pr-1"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- QR Noktası JSON Düzenleme Penceresi -->
+    <div id="qr-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-gcs-panel border border-cyan-500/40 rounded-xl max-w-md w-full p-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-2.5">
+                <h3 id="modal-qr-title" class="text-sm font-bold text-white font-mono">QR Görev Düzenle</h3>
+                <button id="btn-close-modal" class="text-slate-400 hover:text-white text-lg">&times;</button>
+            </div>
+            <textarea id="modal-qr-textarea" rows="5" class="w-full bg-[#05080f] border border-gcs-border focus:border-cyan-500 rounded-lg p-2.5 text-xs font-mono text-emerald-300 outline-none mb-2.5"></textarea>
+            <div id="modal-error" class="text-xs text-rose-400 mb-2 hidden">Geçersiz JSON formatı.</div>
+            <div class="flex justify-end gap-2">
+                <button id="btn-cancel-modal" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-white">İptal</button>
+                <button id="btn-save-modal" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/simulation.js"></script>
+</body>
+</html>
